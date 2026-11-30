@@ -11,6 +11,9 @@ export default async function TeacherStudentsPage() {
   if (!session?.user) redirect("/login");
   if (session.user.role !== "TEACHER") redirect("/dashboard");
 
+  const activitySince = new Date();
+  activitySince.setUTCDate(activitySince.getUTCDate() - 30);
+
   const students = await prisma.user.findMany({
     where: {
       role: "STUDENT",
@@ -25,7 +28,7 @@ export default async function TeacherStudentsPage() {
         where: { course: { teacherId: session.user.id } },
         select: {
           createdAt: true,
-          course: { select: { title: true, subject: true } },
+          course: { select: { title: true, subject: true, modules: { select: { _count: { select: { lessons: true } } } } } },
         },
         orderBy: { createdAt: "desc" },
       },
@@ -43,6 +46,14 @@ export default async function TeacherStudentsPage() {
         where: { assignment: { teacherId: session.user.id } },
         select: { id: true, submittedAt: true, assignment: { select: { title: true } } },
         orderBy: { submittedAt: "desc" },
+      },
+      lessonCompletions: {
+        where: { lesson: { module: { course: { teacherId: session.user.id } } } },
+        select: { lessonId: true },
+      },
+      learningActivities: {
+        where: { course: { teacherId: session.user.id }, occurredAt: { gte: activitySince } },
+        select: { occurredAt: true },
       },
     },
     orderBy: [{ name: "asc" }, { email: "asc" }],
@@ -65,6 +76,10 @@ export default async function TeacherStudentsPage() {
         {students.length ? (
           <div className="mt-7 grid gap-4 lg:grid-cols-2">
             {students.map((student) => {
+              const lessonCount = student.enrollments.reduce((sum, enrollment) => sum + enrollment.course.modules.reduce((moduleSum, module) => moduleSum + module._count.lessons, 0), 0);
+              const completedLessonCount = student.lessonCompletions.length;
+              const lessonProgress = lessonCount ? Math.round((completedLessonCount / lessonCount) * 100) : null;
+              const activeDays = new Set(student.learningActivities.map(({ occurredAt }) => occurredAt.toISOString().slice(0, 10))).size;
               const average = student.quizAttempts.length
                 ? Math.round(student.quizAttempts.reduce((sum, attempt) => sum + (attempt.totalQuestions ? attempt.score / attempt.totalQuestions : 0), 0) / student.quizAttempts.length * 100)
                 : null;
@@ -87,6 +102,12 @@ export default async function TeacherStudentsPage() {
 
                   <div className="mt-5 grid gap-3 sm:grid-cols-2">
                     <div className="rounded-xl bg-stone-50 p-4">
+                      <h3 className="text-sm font-semibold text-stone-800">Lesson progress</h3>
+                      <p className="mt-3 text-2xl font-semibold tabular-nums text-stone-900">{lessonProgress === null ? "No lessons yet" : `${lessonProgress}%`}</p>
+                      <p className="mt-1 text-xs text-stone-500">{lessonProgress === null ? "Add lessons to a course to track completion." : `${completedLessonCount} of ${lessonCount} lessons completed`}</p>
+                      {lessonProgress !== null && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-200"><div className="h-full rounded-full bg-amber-500" style={{ width: `${lessonProgress}%` }} /></div>}
+                    </div>
+                    <div className="rounded-xl bg-stone-50 p-4">
                       <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800"><ClipboardCheck size={15} className="text-amber-800" />Quiz performance</h3>
                       <p className="mt-3 text-2xl font-semibold tabular-nums text-stone-900">{average === null ? "—" : `${average}%`}</p>
                       <p className="mt-1 text-xs text-stone-500">Average across {student.quizAttempts.length} submitted {student.quizAttempts.length === 1 ? "quiz" : "quizzes"}</p>
@@ -99,6 +120,7 @@ export default async function TeacherStudentsPage() {
                       {student.assignmentSubmissions.length > 0 && <p className="mt-3 truncate text-xs text-stone-600">Latest: {student.assignmentSubmissions[0].assignment.title}</p>}
                     </div>
                   </div>
+                  <p className="mt-3 text-xs text-stone-500">{activeDays} active {activeDays === 1 ? "day" : "days"} in the last 30 days across your courses</p>
                 </article>
               );
             })}

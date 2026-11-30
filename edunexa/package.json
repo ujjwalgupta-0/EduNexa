@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --experimental-default-type=module --test",
     "bootstrap:admin": "node scripts/bootstrap-admin.mjs",
     "reset:admin-password": "node scripts/reset-admin-password.mjs"
   },

@@ -5,8 +5,9 @@ import DashboardHeader from "./DashboardHeader";
 import StatCard from "./StatCard";
 import CourseCard from "./CourseCard";
 import UpcomingTasks from "./UpcomingTasks";
+import LearningActivityHeatmap from "./LearningActivityHeatmap";
 
-export default function StudentDashboard({ studentName, courses, pendingQuizzes, pendingAssignments, activityHeatmap, stats, aiConfigured }) {
+export default function StudentDashboard({ studentName, courses, pendingQuizzes, pendingAssignments, activityHeatmap, recommendations, stats, aiConfigured }) {
   const displayName = studentName?.trim().split(/\s+/)[0] || "Student";
 
   return (
@@ -27,6 +28,11 @@ export default function StudentDashboard({ studentName, courses, pendingQuizzes,
             <StatCard title="Quizzes to Take" value={stats.pendingQuizCount} description="Published quizzes awaiting your attempt" icon={ClipboardCheck} />
             <StatCard title="Active Days" value={stats.activeDays} description="Days with learning activity in the last 30 days" icon={Flame} />
           </div>
+
+          <section className="mt-8" aria-labelledby="recommendations-title">
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="recommendations-title" className="text-xl font-bold">Your next steps</h2><p className="mt-1 text-sm text-stone-500">Suggestions grounded in your courses, due dates, and quiz answers.</p></div></div>
+            {recommendations.length ? <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{recommendations.map((recommendation) => <article key={recommendation.id} className="rounded-2xl border border-stone-200 bg-white p-5"><p className="text-sm font-semibold">{recommendation.title}</p><p className="mt-2 text-sm leading-6 text-stone-600">{recommendation.reason}</p><Link href={recommendation.href} className="mt-4 inline-flex text-sm font-semibold text-amber-900 hover:underline">{recommendation.action} <span aria-hidden="true" className="ml-1">→</span></Link></article>)}</div> : <p className="mt-4 rounded-xl bg-white px-4 py-5 text-sm text-stone-500">No recommendations yet. Complete a lesson, quiz, or assignment to get suggestions based on your learning.</p>}
+          </section>
 
           <section className="mt-10">
             <div className="flex items-center justify-between gap-4">
@@ -52,20 +58,7 @@ export default function StudentDashboard({ studentName, courses, pendingQuizzes,
             {pendingAssignments.length ? <div className="mt-4 divide-y divide-stone-100">{pendingAssignments.slice(0, 4).map((assignment) => <Link key={assignment.id} href={`/student/assignments/${assignment.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"><span><span className="block text-sm font-medium">{assignment.title}</span><span className="mt-0.5 block text-xs text-stone-500">{assignment.courseTitle}</span></span><span className={`text-xs font-semibold ${assignment.submitted ? "text-emerald-700" : "text-amber-900"}`}>{assignment.submitted ? "Submitted" : assignment.dueAt ? `Due ${new Date(assignment.dueAt).toLocaleDateString()}` : "Not submitted"}</span></Link>)}</div> : <p className="mt-4 rounded-xl bg-stone-50 px-4 py-5 text-sm text-stone-500">No current assignments. New work from your teachers will appear here.</p>}
           </section>
 
-          <section className="mt-8 rounded-2xl border border-stone-200 bg-white p-6" aria-labelledby="activity-title">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div><h2 id="activity-title" className="font-bold">Learning activity</h2><p className="mt-1 text-sm text-stone-500">Quiz submissions over the last 30 days</p></div>
-              <p className="text-sm text-stone-600"><span className="font-semibold text-stone-900">{stats.activeDays}</span> active {stats.activeDays === 1 ? "day" : "days"}</p>
-            </div>
-            <div className="mt-5 grid grid-cols-10 gap-2 sm:grid-cols-[repeat(15,minmax(0,1fr))] lg:grid-cols-[repeat(30,minmax(0,1fr))]">
-              {activityHeatmap.map(({ day, count }) => {
-                const level = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 5 ? 3 : 4;
-                const colors = ["bg-stone-100", "bg-amber-200", "bg-amber-300", "bg-amber-500", "bg-amber-700"];
-                return <span key={day} title={`${day}: ${count} ${count === 1 ? "submission" : "submissions"}`} aria-label={`${day}: ${count} ${count === 1 ? "submission" : "submissions"}`} className={`aspect-square rounded-sm ${colors[level]}`} />;
-              })}
-            </div>
-            <div className="mt-3 flex items-center justify-end gap-2 text-xs text-stone-500"><span>Less</span><span className="h-3 w-3 rounded-sm bg-stone-100" /><span className="h-3 w-3 rounded-sm bg-amber-200" /><span className="h-3 w-3 rounded-sm bg-amber-300" /><span className="h-3 w-3 rounded-sm bg-amber-500" /><span className="h-3 w-3 rounded-sm bg-amber-700" /><span>More</span></div>
-          </section>
+          <LearningActivityHeatmap days={activityHeatmap} />
 
           <div className="mt-10">
             <UpcomingTasks quizzes={pendingQuizzes} />

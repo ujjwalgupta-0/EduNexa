@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 
 export default function CourseManager({ courses }) {
@@ -41,7 +42,7 @@ export default function CourseManager({ courses }) {
       </form>
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Courses you teach</h2>
-        {courses.length ? <div className="mt-4 space-y-3">{courses.map((course) => <article key={course.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{course.subject}</p><h3 className="mt-1 text-lg font-semibold">{course.title}</h3>{course.description && <p className="mt-1 text-sm text-gray-600">{course.description}</p>}<p className="mt-2 text-xs text-gray-500">{course._count.enrollments} enrolled</p></div><div className="rounded-xl bg-gray-100 px-4 py-3"><p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Join code</p><p className="mt-1 font-mono text-sm font-bold tracking-widest">{course.joinCode}</p></div></article>)}</div> : <p className="mt-3 text-sm text-gray-500">You haven’t created a course yet.</p>}
+        {courses.length ? <div className="mt-4 space-y-3">{courses.map((course) => <article key={course.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5"><div><p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{course.subject}</p><h3 className="mt-1 text-lg font-semibold">{course.title}</h3><Link href={`/teacher/courses/${course.id}`} className="mt-2 inline-flex text-sm font-semibold text-amber-900 hover:underline">Manage lessons</Link>{course.description && <p className="mt-1 text-sm text-gray-600">{course.description}</p>}<p className="mt-2 text-xs text-gray-500">{course._count.enrollments} enrolled</p></div><div className="rounded-xl bg-gray-100 px-4 py-3"><p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Join code</p><p className="mt-1 font-mono text-sm font-bold tracking-widest">{course.joinCode}</p></div></article>)}</div> : <p className="mt-3 text-sm text-gray-500">You haven’t created a course yet.</p>}
       </section>
     </>
   );

@@ -30,6 +30,7 @@ model User {
   createdQuizzes             Quiz[]           @relation("QuizAuthor")
   quizAttempts               QuizAttempt[]
   learningActivities         LearningActivity[]
+  lessonCompletions          LessonCompletion[]
   createdAssignments        Assignment[]             @relation("AssignmentAuthor")
   assignmentSubmissions     AssignmentSubmission[]
 
@@ -77,8 +78,51 @@ model Course {
   quizzes     Quiz[]
   activities  LearningActivity[]
   assignments Assignment[]
+  modules     CourseModule[]
 
   @@index([teacherId, createdAt])
+}
+
+model CourseModule {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  position  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+
+  @@unique([courseId, position])
+  @@index([courseId, position])
+}
+
+model Lesson {
+  id               String             @id @default(cuid())
+  moduleId         String
+  title            String
+  content          String
+  estimatedMinutes Int                @default(10)
+  position         Int
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  module           CourseModule       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  completions      LessonCompletion[]
+  activities       LearningActivity[]
+
+  @@unique([moduleId, position])
+  @@index([moduleId, position])
+}
+
+model LessonCompletion {
+  lessonId   String
+  studentId  String
+  completedAt DateTime @default(now())
+  lesson     Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  student    User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, studentId])
+  @@index([studentId, completedAt])
 }
 
 model Quiz {
@@ -185,11 +229,13 @@ model LearningActivity {
   studentId  String
   courseId   String?
   quizId     String?
+  lessonId   String?
   type       LearningActivityType
   occurredAt DateTime             @default(now())
   student    User                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course     Course?              @relation(fields: [courseId], references: [id], onDelete: SetNull)
   quiz       Quiz?                @relation(fields: [quizId], references: [id], onDelete: SetNull)
+  lesson     Lesson?              @relation(fields: [lessonId], references: [id], onDelete: SetNull)
 
   @@index([studentId, occurredAt])
   @@index([courseId, occurredAt])
@@ -269,4 +315,5 @@ enum QuizStatus {
 
 enum LearningActivityType {
   QUIZ_SUBMITTED
+  LESSON_COMPLETED
 }

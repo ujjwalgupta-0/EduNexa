@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 
 export default function CourseEnrollment({ courses }) {
@@ -44,7 +45,7 @@ export default function CourseEnrollment({ courses }) {
       {message && <p role="status" className="mt-3 text-sm text-gray-600">{message}</p>}
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Your courses</h2>
-        {courses.length ? <div className="mt-4 grid gap-4 sm:grid-cols-2">{courses.map((course) => <article key={course.id} className="rounded-2xl border border-gray-200 bg-white p-5"><p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{course.subject}</p><h3 className="mt-2 text-lg font-semibold">{course.title}</h3>{course.description && <p className="mt-2 text-sm leading-6 text-gray-600">{course.description}</p>}<p className="mt-4 text-xs text-gray-500">Teacher: {course.teacher.name || "Teacher"}</p></article>)}</div> : <div className="mt-4 rounded-2xl border border-dashed border-gray-300 px-6 py-10 text-center"><h3 className="font-medium">You haven’t joined a course yet</h3><p className="mt-2 text-sm text-gray-500">Ask your teacher for a course join code.</p></div>}
+        {courses.length ? <div className="mt-4 grid gap-4 sm:grid-cols-2">{courses.map((course) => <article key={course.id} className="rounded-2xl border border-gray-200 bg-white p-5"><p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{course.subject}</p><h3 className="mt-2 text-lg font-semibold">{course.title}</h3>{course.description && <p className="mt-2 text-sm leading-6 text-gray-600">{course.description}</p>}<p className="mt-4 text-xs text-gray-500">Teacher: {course.teacher.name || "Teacher"}</p><Link href={`/student/courses/${course.id}`} className="mt-4 inline-flex rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-stone-950 hover:bg-amber-400">Open course</Link></article>)}</div> : <div className="mt-4 rounded-2xl border border-dashed border-gray-300 px-6 py-10 text-center"><h3 className="font-medium">You haven’t joined a course yet</h3><p className="mt-2 text-sm text-gray-500">Ask your teacher for a course join code.</p></div>}
       </section>
     </>
   );
