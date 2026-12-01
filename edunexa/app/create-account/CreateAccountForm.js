@@ -12,12 +12,13 @@ const roleHelp = {
   PARENT: "Parent accounts begin with student access. An administrator must approve your parent request before you can connect to a student.",
 };
 
-export default function CreateAccountForm({ initialRole = "STUDENT", googleAccountExists = false, emailVerificationAvailable = true }) {
+export default function CreateAccountForm({ initialRole = "STUDENT", googleAccountExists = false, emailVerificationAvailable = true, developmentVerification = false }) {
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", password: "", role: initialRole });
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
+  const [verificationLink, setVerificationLink] = useState("");
 
   useEffect(() => {
     if (!googleAccountExists) return;
@@ -67,6 +68,12 @@ export default function CreateAccountForm({ initialRole = "STUDENT", googleAccou
         return;
       }
 
+      if (data.verificationUrl) {
+        await signOut({ redirect: false });
+        setVerificationLink(data.verificationUrl);
+        return;
+      }
+
       const loginUrl = `/login?verificationSent=${data.verificationSent ? "true" : "failed"}`;
       // A previous admin/student session in this browser must not be reused
       // after registering another account.
@@ -89,6 +96,11 @@ export default function CreateAccountForm({ initialRole = "STUDENT", googleAccou
         </div>
 
         <form onSubmit={handleSubmit} className="ui-panel p-6 shadow-sm sm:p-8">
+          {verificationLink && (
+            <div role="status" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+              Your account was created. Open this local development link to verify your email and finish setup: <Link href={verificationLink} className="mt-2 inline-block font-semibold underline underline-offset-2">Verify my email</Link>
+            </div>
+          )}
           {googleAccountExists && (
             <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
               This Google account already has an EduNexa account. <Link href="/login" className="font-semibold text-red-800 underline underline-offset-2 hover:text-red-900">Sign in</Link> with it, or choose a different Google account to create a new account.
@@ -103,7 +115,7 @@ export default function CreateAccountForm({ initialRole = "STUDENT", googleAccou
           <div className="mb-5">
             <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-700">Email</label>
             <input id="email" type="email" name="email" value={form.email} onChange={handleChange} maxLength={254} autoComplete="email" placeholder="you@example.com" className="ui-field w-full border px-4 py-3 outline-none" required />
-            <p className="mt-2 text-xs leading-5 text-gray-500">We&apos;ll send a verification link. You must open it before signing in with a password.</p>
+            <p className="mt-2 text-xs leading-5 text-gray-500">{developmentVerification ? "SMTP is not configured. After signup, a local verification link will appear here; open it before signing in." : "We&apos;ll send a verification link. You must open it before signing in with a password."}</p>
           </div>
 
           <div className="mb-5">
@@ -123,7 +135,7 @@ export default function CreateAccountForm({ initialRole = "STUDENT", googleAccou
 
           {error && <div role="alert" className="mb-5 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">{error}</div>}
 
-          <button type="submit" disabled={loading || googleLoading || !emailVerificationAvailable} className="ui-primary w-full py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={loading || googleLoading || !emailVerificationAvailable || Boolean(verificationLink)} className="ui-primary w-full py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60">
             {loading ? "Creating account…" : form.role === "STUDENT" ? "Create account" : `Create account and request ${form.role.toLowerCase()} access`}
           </button>
 
@@ -136,7 +148,7 @@ export default function CreateAccountForm({ initialRole = "STUDENT", googleAccou
           <button
             type="button"
             onClick={handleGoogleSignup}
-            disabled={loading || googleLoading}
+            disabled={loading || googleLoading || Boolean(verificationLink)}
             className="flex w-full items-center justify-center gap-3 rounded-full border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <span className="text-lg font-bold text-[#4285f4]">G</span>

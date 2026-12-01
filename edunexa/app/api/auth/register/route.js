@@ -47,7 +47,9 @@ export async function POST(request) {
     return Response.json({ error: "Choose a valid account type" }, { status: 400 });
   }
 
-  if (!isEmailDeliveryConfigured()) {
+  const emailDeliveryConfigured = isEmailDeliveryConfigured();
+  const developmentVerification = process.env.NODE_ENV === "development";
+  if (!emailDeliveryConfigured && !developmentVerification) {
     return Response.json(
       { error: "Email verification is not configured yet. Please contact the EduNexa administrator." },
       { status: 503 }
@@ -94,24 +96,29 @@ export async function POST(request) {
       return createdUser;
     });
 
-    let verificationSent = true;
-    try {
-      const verificationUrl = new URL(
-        `/auth/verify-email?token=${encodeURIComponent(token)}`,
-        process.env.AUTH_URL || request.url
-      );
-      await sendVerificationEmail({ email, name, url: verificationUrl.toString() });
-    } catch (mailError) {
-      verificationSent = false;
-      console.error("VERIFICATION EMAIL DELIVERY ERROR:", mailError);
+    const verificationUrl = new URL(
+      `/auth/verify-email?token=${encodeURIComponent(token)}`,
+      process.env.AUTH_URL || request.url
+    );
+    let verificationSent = false;
+    if (emailDeliveryConfigured) {
+      try {
+        await sendVerificationEmail({ email, name, url: verificationUrl.toString() });
+        verificationSent = true;
+      } catch (mailError) {
+        console.error("VERIFICATION EMAIL DELIVERY ERROR:", mailError);
+      }
     }
 
     return Response.json(
       {
         message: verificationSent
           ? "Check your email for a verification link to finish creating your account."
+        : developmentVerification
+          ? "Your account is ready. Open the local verification link to finish setup."
           : "Your account is ready for verification, but the email could not be sent. Request another link from the verification page.",
         verificationSent,
+        ...(developmentVerification && !verificationSent ? { verificationUrl: verificationUrl.toString() } : {}),
         user: {
           id: user.id,
           name: user.name,

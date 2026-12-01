@@ -10,7 +10,7 @@ export default async function NewTeacherQuizPage() {
   if (session.user.role !== "TEACHER") redirect("/dashboard");
 
   const courses = await prisma.course.findMany({
-    where: { teacherId: session.user.id },
+    where: { teacherId: session.user.id, archivedAt: null },
     select: { id: true, title: true, subject: true },
     orderBy: { title: "asc" },
   });

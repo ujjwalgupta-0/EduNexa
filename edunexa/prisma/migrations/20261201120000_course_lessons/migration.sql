@@ -1,4 +1,7 @@
 ALTER TYPE "LearningActivityType" ADD VALUE 'LESSON_COMPLETED';
+ALTER TYPE "LearningActivityType" ADD VALUE 'ASSIGNMENT_SUBMITTED';
+
+ALTER TABLE "Course" ADD COLUMN "archivedAt" TIMESTAMP(3);
 
 CREATE TABLE "CourseModule" (
     "id" TEXT NOT NULL,
@@ -30,6 +33,7 @@ CREATE TABLE "LessonCompletion" (
 );
 
 ALTER TABLE "LearningActivity" ADD COLUMN "lessonId" TEXT;
+ALTER TABLE "LearningActivity" ADD COLUMN "assignmentId" TEXT;
 
 CREATE UNIQUE INDEX "CourseModule_courseId_position_key" ON "CourseModule"("courseId", "position");
 CREATE INDEX "CourseModule_courseId_position_idx" ON "CourseModule"("courseId", "position");
@@ -37,6 +41,7 @@ CREATE UNIQUE INDEX "Lesson_moduleId_position_key" ON "Lesson"("moduleId", "posi
 CREATE INDEX "Lesson_moduleId_position_idx" ON "Lesson"("moduleId", "position");
 CREATE INDEX "LessonCompletion_studentId_completedAt_idx" ON "LessonCompletion"("studentId", "completedAt");
 CREATE INDEX "LearningActivity_lessonId_idx" ON "LearningActivity"("lessonId");
+CREATE INDEX "LearningActivity_assignmentId_idx" ON "LearningActivity"("assignmentId");
 
 ALTER TABLE "CourseModule" ADD CONSTRAINT "CourseModule_courseId_fkey"
     FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -48,3 +53,5 @@ ALTER TABLE "LessonCompletion" ADD CONSTRAINT "LessonCompletion_studentId_fkey"
     FOREIGN KEY ("studentId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "LearningActivity" ADD CONSTRAINT "LearningActivity_lessonId_fkey"
     FOREIGN KEY ("lessonId") REFERENCES "Lesson"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "LearningActivity" ADD CONSTRAINT "LearningActivity_assignmentId_fkey"
+    FOREIGN KEY ("assignmentId") REFERENCES "Assignment"("id") ON DELETE SET NULL ON UPDATE CASCADE;

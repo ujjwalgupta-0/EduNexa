@@ -4,7 +4,7 @@ import BrandMark from "../BrandMark";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { signIn, signOut } from "next-auth/react";
+import { getSession, signIn, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -101,6 +101,15 @@ export default function LoginForm({
         return;
       }
 
+      if (selectedRole === "admin") {
+        const session = await getSession();
+        if (session?.user?.role !== "ADMIN") {
+          await signOut({ redirect: false });
+          setError("This account does not have administrator access. Use the registered administrator email, or contact the project owner.");
+          return;
+        }
+      }
+
       router.push("/dashboard");
       router.refresh();
     } catch (error) {
@@ -169,7 +178,7 @@ export default function LoginForm({
       {oauthError && (
         <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
           {oauthError === "Configuration"
-            ? <>EduNexa&apos;s auth server reported a configuration error. Check its terminal logs for the underlying cause. For local Google sign-in, the Google OAuth client must allow <code className="rounded bg-red-100 px-1">http://localhost:3000/api/auth/callback/google</code> as an authorized redirect URI.</>
+            ? <>Google returned to EduNexa, but the server could not finish sign-in. Check the server terminal for the cause, such as blocked access to Google&apos;s token endpoint or incorrect OAuth client settings. The local callback URL is <code className="rounded bg-red-100 px-1">http://localhost:3000/api/auth/callback/google</code>.</>
             : oauthError === "OAuthAccountNotLinked"
               ? "This Google address belongs to an existing EduNexa account. Sign in with that account's original method, or ask an administrator for help linking it."
               : "Google sign-in could not complete. Please try again, or sign in with your email and password. If this continues, check the Google OAuth settings and server logs."}
@@ -193,6 +202,8 @@ export default function LoginForm({
           </span>
         </Link>
       </div>
+
+      {selectedRole === "admin" && <p className="mb-5 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm leading-6 text-stone-600">Use the administrator account email and password. Administrator access is limited to the registered admin account.</p>}
 
       {/* Header */}
       <div className="text-center">

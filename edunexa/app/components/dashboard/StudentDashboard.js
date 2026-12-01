@@ -36,7 +36,7 @@ export default function StudentDashboard({ studentName, courses, pendingQuizzes,
 
           <section className="mt-10">
             <div className="flex items-center justify-between gap-4">
-              <div><h2 className="text-xl font-bold">Continue Learning</h2><p className="mt-1 text-sm text-gray-500">Your enrolled courses and quiz progress.</p></div>
+              <div><h2 className="text-xl font-bold">Continue Learning</h2><p className="mt-1 text-sm text-gray-500">Your enrolled courses, lesson progress, and quizzes.</p></div>
               <Link href="/student/courses" className="text-sm font-semibold text-amber-800 hover:text-amber-900">View all</Link>
             </div>
             {courses.length ? (

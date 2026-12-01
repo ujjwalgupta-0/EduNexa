@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bot, MessageCircleQuestion, RotateCcw, Send, Sparkles, X } from "lucide-react";
+import AssistantMessage from "./AssistantMessage";
 
 const welcomeMessage = {
   role: "assistant",
@@ -92,9 +93,9 @@ export default function DoubtSolver({ isConfigured, assignmentContext = null, mo
             <span className={`mt-0.5 shrink-0 rounded-full p-2 ${message.role === "user" ? "bg-stone-800 text-white" : "bg-amber-100 text-amber-900"}`}>
               {message.role === "user" ? <MessageCircleQuestion size={16} /> : <Bot size={16} />}
             </span>
-            <p className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "rounded-tr-sm bg-stone-800 text-white" : "rounded-tl-sm border border-stone-200 bg-white text-stone-800"}`}>
-              {message.content}
-            </p>
+            {message.role === "user"
+              ? <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-stone-800 px-4 py-3 text-sm leading-6 text-white">{message.content}</p>
+              : <AssistantMessage content={message.content} />}
           </div>
         ))}
         {loading && <div className="flex items-center gap-3 text-sm text-stone-500"><span className="rounded-full bg-amber-100 p-2 text-amber-900"><Bot size={16} /></span><span>Working through that with you…</span></div>}

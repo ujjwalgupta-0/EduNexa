@@ -27,7 +27,7 @@ export async function PATCH(request, { params }) {
   const status = body?.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT";
 
   const course = await prisma.course.findFirst({
-    where: { id: validated.data.courseId, teacherId: session.user.id },
+    where: { id: validated.data.courseId, teacherId: session.user.id, archivedAt: null },
     select: { id: true },
   });
   if (!course) return Response.json({ error: "Choose a course you teach." }, { status: 404 });

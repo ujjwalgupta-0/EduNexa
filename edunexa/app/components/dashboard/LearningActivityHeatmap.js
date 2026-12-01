@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { calculateCurrentStreak } from "@/lib/learning-analytics";
 
 const ranges = [
   { label: "30 days", days: 30 },
@@ -13,14 +14,7 @@ export default function LearningActivityHeatmap({ days }) {
   const visibleDays = useMemo(() => days.slice(-range), [days, range]);
   const activeDays = visibleDays.filter((day) => day.count > 0).length;
   const activityCount = visibleDays.reduce((total, day) => total + day.count, 0);
-  const activeSet = new Set(days.filter((day) => day.count > 0).map((day) => day.day));
-  let streak = 0;
-  const today = new Date(`${days.at(-1)?.day || new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
-  if (!activeSet.has(today.toISOString().slice(0, 10))) today.setUTCDate(today.getUTCDate() - 1);
-  while (activeSet.has(today.toISOString().slice(0, 10))) {
-    streak += 1;
-    today.setUTCDate(today.getUTCDate() - 1);
-  }
+  const streak = calculateCurrentStreak(days);
 
   const pad = visibleDays.length ? new Date(`${visibleDays[0].day}T00:00:00.000Z`).getUTCDay() : 0;
   const cells = [...Array(pad).fill(null), ...visibleDays];
@@ -29,7 +23,7 @@ export default function LearningActivityHeatmap({ days }) {
   return (
     <section className="mt-8 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6" aria-labelledby="activity-title">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 id="activity-title" className="font-bold">Learning activity</h2><p className="mt-1 text-sm text-stone-500">Completed lessons and submitted quizzes. Activity shows consistency, not mastery.</p></div>
+        <div><h2 id="activity-title" className="font-bold">Learning activity</h2><p className="mt-1 text-sm text-stone-500">Completed lessons, quiz attempts, and assignment submissions. Activity shows consistency, not mastery.</p></div>
         <p className="text-sm text-stone-600"><span className="font-semibold text-stone-900">{streak}</span> day streak</p>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -43,7 +37,7 @@ export default function LearningActivityHeatmap({ days }) {
           {cells.map((day, index) => {
             if (!day) return <span key={`pad-${index}`} aria-hidden="true" />;
             const level = day.count === 0 ? 0 : day.count === 1 ? 1 : day.count <= 3 ? 2 : day.count <= 5 ? 3 : 4;
-            return <span key={day.day} title={`${day.day}: ${day.count} ${day.count === 1 ? "learning event" : "learning events"}`} aria-label={`${day.day}: ${day.count} ${day.count === 1 ? "learning event" : "learning events"}`} className={`aspect-square rounded-sm ${colors[level]}`} />;
+            return <span key={day.day} role="img" title={`${day.day}: ${day.count} ${day.count === 1 ? "learning event" : "learning events"}`} aria-label={`${day.day}: ${day.count} ${day.count === 1 ? "learning event" : "learning events"}`} className={`aspect-square rounded-sm ${colors[level]}`} />;
           })}
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import AiMaterialGenerator from "../AiMaterialGenerator";
 
@@ -40,7 +41,7 @@ export default function AssignmentForm({ courses }) {
     }
   }
 
-  if (courses.length === 0) return <div className="mt-6 rounded-2xl border border-dashed border-line bg-white p-8 text-center"><h2 className="font-semibold">Create a course first</h2><p className="mt-2 text-sm text-subtle">Assignments are shared with students through one of your courses.</p><a href="/teacher/courses" className="mt-5 inline-flex rounded-full bg-stone-950 px-5 py-3 text-sm font-semibold text-white">Manage courses</a></div>;
+  if (courses.length === 0) return <div className="mt-6 rounded-2xl border border-dashed border-line bg-white p-8 text-center"><h2 className="font-semibold">Create a course first</h2><p className="mt-2 text-sm text-subtle">Assignments are shared with students through one of your courses.</p><Link href="/teacher/courses" className="mt-5 inline-flex rounded-full bg-stone-950 px-5 py-3 text-sm font-semibold text-white">Manage courses</Link></div>;
 
   return (
     <div className="mt-6 space-y-5">

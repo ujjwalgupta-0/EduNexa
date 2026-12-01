@@ -13,7 +13,7 @@ export default async function TeacherCoursesPage() {
   const courses = await prisma.course.findMany({
     where: { teacherId: session.user.id },
     include: { _count: { select: { enrollments: true } } },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ archivedAt: "asc" }, { createdAt: "desc" }],
   });
 
   return (

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import BrandLink from "@/app/components/BrandLink";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createActivityHeatmap } from "@/lib/learning-analytics";
+import ActivityHeatmapStrip from "@/app/components/dashboard/ActivityHeatmapStrip";
 
 export default async function TeacherStudentsPage() {
   const session = await auth();
@@ -12,7 +14,8 @@ export default async function TeacherStudentsPage() {
   if (session.user.role !== "TEACHER") redirect("/dashboard");
 
   const activitySince = new Date();
-  activitySince.setUTCDate(activitySince.getUTCDate() - 30);
+  activitySince.setUTCHours(0, 0, 0, 0);
+  activitySince.setUTCDate(activitySince.getUTCDate() - 29);
 
   const students = await prisma.user.findMany({
     where: {
@@ -39,6 +42,7 @@ export default async function TeacherStudentsPage() {
           totalQuestions: true,
           submittedAt: true,
           quiz: { select: { title: true } },
+          answers: { select: { isCorrect: true, question: { select: { topic: true } } } },
         },
         orderBy: { submittedAt: "desc" },
       },
@@ -47,17 +51,28 @@ export default async function TeacherStudentsPage() {
         select: { id: true, submittedAt: true, assignment: { select: { title: true } } },
         orderBy: { submittedAt: "desc" },
       },
-      lessonCompletions: {
-        where: { lesson: { module: { course: { teacherId: session.user.id } } } },
-        select: { lessonId: true },
-      },
-      learningActivities: {
-        where: { course: { teacherId: session.user.id }, occurredAt: { gte: activitySince } },
-        select: { occurredAt: true },
-      },
     },
     orderBy: [{ name: "asc" }, { email: "asc" }],
   });
+  const studentIds = students.map(({ id }) => id);
+  const [lessonCounts, activityEvents] = studentIds.length ? await Promise.all([
+    prisma.lessonCompletion.groupBy({
+      by: ["studentId"],
+      where: { studentId: { in: studentIds }, lesson: { module: { course: { teacherId: session.user.id } } } },
+      _count: { _all: true },
+    }),
+    prisma.learningActivity.findMany({
+      where: { studentId: { in: studentIds }, course: { teacherId: session.user.id }, occurredAt: { gte: activitySince } },
+      select: { studentId: true, occurredAt: true },
+    }),
+  ]) : [[], []];
+  const completedByStudent = new Map(lessonCounts.map(({ studentId, _count }) => [studentId, _count._all]));
+  const eventsByStudent = new Map();
+  for (const event of activityEvents) {
+    const events = eventsByStudent.get(event.studentId) || [];
+    events.push(event);
+    eventsByStudent.set(event.studentId, events);
+  }
 
   return (
     <main className="ui-page min-h-screen px-5 py-8 sm:px-8 sm:py-10">
@@ -77,12 +92,28 @@ export default async function TeacherStudentsPage() {
           <div className="mt-7 grid gap-4 lg:grid-cols-2">
             {students.map((student) => {
               const lessonCount = student.enrollments.reduce((sum, enrollment) => sum + enrollment.course.modules.reduce((moduleSum, module) => moduleSum + module._count.lessons, 0), 0);
-              const completedLessonCount = student.lessonCompletions.length;
+              const completedLessonCount = completedByStudent.get(student.id) || 0;
               const lessonProgress = lessonCount ? Math.round((completedLessonCount / lessonCount) * 100) : null;
-              const activeDays = new Set(student.learningActivities.map(({ occurredAt }) => occurredAt.toISOString().slice(0, 10))).size;
+              const learningEvents = eventsByStudent.get(student.id) || [];
+              const activityDays = createActivityHeatmap(learningEvents, 30);
               const average = student.quizAttempts.length
                 ? Math.round(student.quizAttempts.reduce((sum, attempt) => sum + (attempt.totalQuestions ? attempt.score / attempt.totalQuestions : 0), 0) / student.quizAttempts.length * 100)
                 : null;
+              const topicTotals = new Map();
+              for (const attempt of student.quizAttempts) {
+                for (const answer of attempt.answers) {
+                  const topic = answer.question.topic?.trim();
+                  if (!topic) continue;
+                  const total = topicTotals.get(topic) || { correct: 0, responses: 0 };
+                  total.responses += 1;
+                  if (answer.isCorrect) total.correct += 1;
+                  topicTotals.set(topic, total);
+                }
+              }
+              const topicInsight = [...topicTotals.entries()]
+                .map(([topic, total]) => ({ topic, ...total, accuracy: total.correct / total.responses }))
+                .filter(({ responses, accuracy }) => responses >= 3 && accuracy < 0.6)
+                .sort((left, right) => left.accuracy - right.accuracy)[0] || null;
               return (
                 <article key={student.id} className="ui-panel p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -119,8 +150,12 @@ export default async function TeacherStudentsPage() {
                       <p className="mt-1 text-xs text-stone-500">Submitted for your courses</p>
                       {student.assignmentSubmissions.length > 0 && <p className="mt-3 truncate text-xs text-stone-600">Latest: {student.assignmentSubmissions[0].assignment.title}</p>}
                     </div>
+                    <div className="rounded-xl bg-stone-50 p-4">
+                      <h3 className="text-sm font-semibold text-stone-800">Topic insights</h3>
+                      {topicInsight ? <><p className="mt-3 text-base font-semibold text-stone-900">Review {topicInsight.topic}</p><p className="mt-1 text-xs text-stone-500">{topicInsight.correct} of {topicInsight.responses} answers correct across your quizzes</p></> : <p className="mt-3 text-xs leading-5 text-stone-500">No topic needs review yet. Insights appear after at least three answers show a clear review opportunity.</p>}
+                    </div>
                   </div>
-                  <p className="mt-3 text-xs text-stone-500">{activeDays} active {activeDays === 1 ? "day" : "days"} in the last 30 days across your courses</p>
+                  <ActivityHeatmapStrip days={activityDays} label="Activity in your courses · last 30 days" />
                 </article>
               );
             })}

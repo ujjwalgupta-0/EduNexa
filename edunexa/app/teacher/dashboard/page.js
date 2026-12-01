@@ -12,7 +12,7 @@ export default async function TeacherDashboard() {
 
   const [courses, enrollments, quizzes, attempts, assignmentCount, submissionsToGradeCount, submissionsToGrade, recentAssignments] = await Promise.all([
     prisma.course.findMany({
-      where: { teacherId: session.user.id },
+      where: { teacherId: session.user.id, archivedAt: null },
       include: { _count: { select: { enrollments: true, quizzes: true } } },
       orderBy: { updatedAt: "desc" },
     }),

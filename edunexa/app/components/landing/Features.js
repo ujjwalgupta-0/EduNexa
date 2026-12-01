@@ -14,7 +14,7 @@ const innovations = [
     icon: Activity,
     number: "01",
     title: "A heatmap with real meaning",
-    description: "A 30-day view of quiz submissions makes learning activity visible over time, without dressing sample data up as progress.",
+    description: "A 30-, 90-, or 365-day view of lesson completions, quiz attempts, and assignment submissions makes real study activity visible over time.",
   },
   {
     icon: CheckCheck,

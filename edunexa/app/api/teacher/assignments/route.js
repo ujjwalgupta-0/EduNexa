@@ -28,7 +28,7 @@ export async function POST(request) {
   }
 
   const course = await prisma.course.findFirst({
-    where: { id: body.courseId, teacherId: session.user.id },
+    where: { id: body.courseId, teacherId: session.user.id, archivedAt: null },
     select: { id: true },
   });
   if (!course) return Response.json({ error: "Choose one of your courses." }, { status: 404 });

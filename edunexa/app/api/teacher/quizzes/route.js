@@ -18,7 +18,7 @@ export async function POST(request) {
   if (validated.error) return Response.json({ error: validated.error }, { status: 400 });
 
   const course = await prisma.course.findFirst({
-    where: { id: validated.data.courseId, teacherId: session.user.id },
+    where: { id: validated.data.courseId, teacherId: session.user.id, archivedAt: null },
     select: { id: true },
   });
   if (!course) return Response.json({ error: "Choose a course you teach." }, { status: 404 });

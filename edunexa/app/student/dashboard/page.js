@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import StudentDashboard from "@/app/components/dashboard/StudentDashboard";
 import { buildStudentRecommendations } from "@/lib/recommendations";
+import { createActivityHeatmap } from "@/lib/learning-analytics";
 import { prisma } from "@/lib/prisma";
 
 export default async function StudentDashboardPage() {
@@ -40,7 +41,10 @@ export default async function StudentDashboardPage() {
                             include: {
                                 lessons: {
                                     orderBy: { position: "asc" },
-                                    include: { completions: { where: { studentId: session.user.id }, select: { lessonId: true } } },
+                                    select: {
+                                        id: true,
+                                        completions: { where: { studentId: session.user.id }, select: { lessonId: true } },
+                                    },
                                 },
                             },
                         },
@@ -101,21 +105,8 @@ export default async function StudentDashboardPage() {
     const averageScore = attempts.length
         ? `${Math.round(attempts.reduce((sum, attempt) => sum + (attempt.score / attempt.totalQuestions) * 100, 0) / attempts.length)}%`
         : "No scores yet";
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setUTCHours(0, 0, 0, 0);
-    thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 29);
-    const activeDays = new Set(activities.filter(({ occurredAt }) => occurredAt >= thirtyDaysAgo).map(({ occurredAt }) => occurredAt.toISOString().slice(0, 10))).size;
-    const activityCounts = new Map();
-    for (const { occurredAt } of activities) {
-        const day = occurredAt.toISOString().slice(0, 10);
-        activityCounts.set(day, (activityCounts.get(day) || 0) + 1);
-    }
-    const activityHeatmap = Array.from({ length: 365 }, (_, index) => {
-        const date = new Date(activitySince);
-        date.setUTCDate(activitySince.getUTCDate() + index);
-        const day = date.toISOString().slice(0, 10);
-        return { day, count: activityCounts.get(day) || 0 };
-    });
+    const activityHeatmap = createActivityHeatmap(activities, 365);
+    const activeDays = createActivityHeatmap(activities, 30).filter(({ count }) => count > 0).length;
     const recommendations = buildStudentRecommendations({ attempts: topicAttempts, pendingAssignments, nextLesson, pendingQuizzes });
 
     return(

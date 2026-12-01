@@ -73,6 +73,7 @@ model Course {
   joinCode    String       @unique
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+  archivedAt  DateTime?
   teacher     User         @relation("CourseTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
   enrollments Enrollment[]
   quizzes     Quiz[]
@@ -158,6 +159,7 @@ model Assignment {
   course       Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
   teacher      User                   @relation("AssignmentAuthor", fields: [teacherId], references: [id], onDelete: Cascade)
   submissions AssignmentSubmission[]
+  activities   LearningActivity[]
 
   @@index([courseId, dueAt])
   @@index([teacherId, createdAt])
@@ -230,15 +232,18 @@ model LearningActivity {
   courseId   String?
   quizId     String?
   lessonId   String?
+  assignmentId String?
   type       LearningActivityType
   occurredAt DateTime             @default(now())
   student    User                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course     Course?              @relation(fields: [courseId], references: [id], onDelete: SetNull)
   quiz       Quiz?                @relation(fields: [quizId], references: [id], onDelete: SetNull)
   lesson     Lesson?              @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  assignment Assignment?          @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
 
   @@index([studentId, occurredAt])
   @@index([courseId, occurredAt])
+  @@index([assignmentId])
 }
 
 model Enrollment {
@@ -316,4 +321,5 @@ enum QuizStatus {
 enum LearningActivityType {
   QUIZ_SUBMITTED
   LESSON_COMPLETED
+  ASSIGNMENT_SUBMITTED
 }

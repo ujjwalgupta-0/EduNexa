@@ -29,7 +29,7 @@ export async function POST(request) {
   const joinCode = typeof body?.joinCode === "string" ? body.joinCode.trim().toUpperCase() : "";
   if (!/^[A-F0-9]{24}$/.test(joinCode)) return Response.json({ error: "Enter a valid course join code" }, { status: 400 });
 
-  const course = await prisma.course.findUnique({ where: { joinCode }, select: { id: true } });
+  const course = await prisma.course.findFirst({ where: { joinCode, archivedAt: null }, select: { id: true } });
   if (!course) return Response.json({ error: "No course was found for that code" }, { status: 404 });
 
   try {
